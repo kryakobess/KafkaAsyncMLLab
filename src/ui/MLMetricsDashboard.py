@@ -2,7 +2,6 @@ import threading
 import time
 from typing import List, Dict, Any
 
-import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -12,39 +11,25 @@ from src.listeners.MLMetricsListener import MLMetricsListener
 
 
 class MLMetricsDashboard:
-    """
-    Дашборд для отображения метрик модели машинного обучения
-    """
-
     def __init__(self):
         self.setup_page_config()
         self.initialize_session_state()
 
     def setup_page_config(self):
-        """
-        Настройка конфигурации страницы
-        """
         st.set_page_config(
-            page_title="ML Model Metrics Dashboard",
+            page_title="ML Classification Metrics Dashboard",
             page_icon="📊",
             layout="wide",
             initial_sidebar_state="expanded"
         )
 
     def initialize_session_state(self):
-        """
-        Инициализация состояния сессии Streamlit
-        """
-        # Инициализируем слушателя только один раз в сессии
         if 'listener_initialized' not in st.session_state:
             st.session_state['listener_initialized'] = False
             st.session_state['listener'] = None
             st.session_state['last_update'] = time.time()
 
     def init_listener(self):
-        """
-        Инициализация слушателя Kafka (только один раз)
-        """
         if not st.session_state['listener_initialized']:
             try:
                 self.listener = MLMetricsListener()
@@ -72,45 +57,28 @@ class MLMetricsDashboard:
         return {}
 
     def clear_history(self):
-        """
-        Очистить историю метрик
-        """
         if st.session_state['listener']:
             st.session_state['listener'].clear_history()
 
     def render_sidebar(self):
-        """
-        Отрисовка боковой панели
-        """
         with st.sidebar:
-            st.title("📊 ML Metrics Dashboard")
+            st.title("📊 ML Classification Dashboard")
             st.markdown("---")
 
-            # Статус подключения
             st.subheader("Connection Status")
 
-            # Проверяем статус слушателя
             if st.session_state.listener_initialized:
                 history = self.get_metrics_history()
                 st.success("✅ Connected to Kafka")
 
-                # Отображаем статистику
-                col1, col2 = st.columns(2)
-                with col1:
-                    st.metric("Messages", len(history))
-                with col2:
-                    if history:
-                        time_since_last = time.time() - st.session_state.last_update
-                        st.metric("Last update", f"{time_since_last:.1f}s ago")
+                st.metric("Messages", len(history))
             else:
                 st.warning("⏳ Initializing connection...")
 
             st.markdown("---")
 
-            # Настройки отображения
             st.subheader("Display Settings")
 
-            # Количество отображаемых точек на графиках
             max_points = st.slider(
                 "Max points on charts",
                 min_value=10,
@@ -119,7 +87,6 @@ class MLMetricsDashboard:
                 step=10
             )
 
-            # Интервал автообновления
             refresh_interval = st.slider(
                 "Refresh interval (seconds)",
                 min_value=1,
@@ -128,12 +95,10 @@ class MLMetricsDashboard:
                 step=1
             )
 
-            # Автообновление
             auto_refresh = st.checkbox("Auto refresh", value=True)
 
             st.markdown("---")
 
-            # Кнопки управления
             col1, col2 = st.columns(2)
             with col1:
                 if st.button("🔄 Refresh Now"):
@@ -146,7 +111,6 @@ class MLMetricsDashboard:
 
             st.markdown("---")
 
-            # Информация о модели
             st.subheader("Model Info")
             latest = self.get_latest_metrics()
             if latest and 'timestamp' in latest:
@@ -157,9 +121,6 @@ class MLMetricsDashboard:
             return max_points, auto_refresh, refresh_interval
 
     def render_metrics_cards(self, metrics_data: dict):
-        """
-        Отрисовка карточек с основными метриками
-        """
         if not metrics_data:
             st.info("Waiting for metrics data...")
             return
@@ -167,73 +128,168 @@ class MLMetricsDashboard:
         train_metrics = metrics_data.get('train_metrics', {}).get('metrics', {})
         test_metrics = metrics_data.get('test_metrics', {}).get('metrics', {})
 
-        # Создаем колонки для метрик
         col1, col2, col3, col4 = st.columns(4)
 
         with col1:
-            r2_test = test_metrics.get('r2', 0)
-            r2_train = train_metrics.get('r2', 0)
+            acc_test = test_metrics.get('accuracy', 0)
+            acc_train = train_metrics.get('accuracy', 0)
             st.metric(
-                "R² Score (Test)",
-                f"{r2_test:.3f}",
-                delta=f"{r2_test - r2_train:.3f}",
+                "Accuracy (Test)",
+                f"{acc_test:.3f}",
+                delta=f"{acc_test - acc_train:.3f}",
                 delta_color="inverse"
             )
 
         with col2:
-            rmse_test = test_metrics.get('rmse', 0)
-            rmse_train = train_metrics.get('rmse', 0)
+            f1_test = test_metrics.get('f1', 0)
+            f1_train = train_metrics.get('f1', 0)
             st.metric(
-                "RMSE (Test)",
-                f"{rmse_test:.1f}",
-                delta=f"{rmse_test - rmse_train:.1f}",
+                "F1-Score (Test)",
+                f"{f1_test:.3f}",
+                delta=f"{f1_test - f1_train:.3f}",
                 delta_color="inverse"
             )
 
         with col3:
-            mae_test = test_metrics.get('mae', 0)
-            mae_train = train_metrics.get('mae', 0)
+            precision_test = test_metrics.get('precision', 0)
+            precision_train = train_metrics.get('precision', 0)
             st.metric(
-                "MAE (Test)",
-                f"{mae_test:.1f}",
-                delta=f"{mae_test - mae_train:.1f}",
+                "Precision (Test)",
+                f"{precision_test:.3f}",
+                delta=f"{precision_test - precision_train:.3f}",
                 delta_color="inverse"
             )
 
         with col4:
-            mape_test = test_metrics.get('mape_percent', 0)
-            mape_train = train_metrics.get('mape_percent', 0)
+            recall_test = test_metrics.get('recall', 0)
+            recall_train = train_metrics.get('recall', 0)
             st.metric(
-                "MAPE (Test)",
-                f"{mape_test:.1f}%",
-                delta=f"{mape_test - mape_train:.1f}%",
+                "Recall (Test)",
+                f"{recall_test:.3f}",
+                delta=f"{recall_test - recall_train:.3f}",
                 delta_color="inverse"
             )
 
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            mcc_test = test_metrics.get('mcc', 0)
+            mcc_train = train_metrics.get('mcc', 0)
+            st.metric(
+                "MCC (Test)",
+                f"{mcc_test:.3f}",
+                delta=f"{mcc_test - mcc_train:.3f}",
+                delta_color="inverse"
+            )
+
+        with col2:
+            spec_test = test_metrics.get('specificity', 0)
+            spec_train = train_metrics.get('specificity', 0)
+            st.metric(
+                "Specificity (Test)",
+                f"{spec_test:.3f}",
+                delta=f"{spec_test - spec_train:.3f}",
+                delta_color="inverse"
+            )
+
+        with col3:
+            kappa_test = test_metrics.get('kappa', 0)
+            kappa_train = train_metrics.get('kappa', 0)
+            st.metric(
+                "Cohen's Kappa (Test)",
+                f"{kappa_test:.3f}",
+                delta=f"{kappa_test - kappa_train:.3f}",
+                delta_color="inverse"
+            )
+
+        with col4:
+            bal_acc_test = test_metrics.get('balanced_accuracy', 0)
+            bal_acc_train = train_metrics.get('balanced_accuracy', 0)
+            st.metric(
+                "Balanced Acc (Test)",
+                f"{bal_acc_test:.3f}",
+                delta=f"{bal_acc_test - bal_acc_train:.3f}",
+                delta_color="inverse"
+            )
+
+    def render_confusion_matrix(self, metrics_data: dict):
+        if not metrics_data:
+            return
+
+        test_cm = metrics_data.get('test_metrics', {}).get('confusion_matrix', {})
+        train_cm = metrics_data.get('train_metrics', {}).get('confusion_matrix', {})
+
+        if test_cm:
+            col1, col2 = st.columns(2)
+
+            with col1:
+                cm_matrix = test_cm.get('matrix', [[0, 0], [0, 0]])
+                fig_cm = self._create_confusion_matrix_plot(
+                    cm_matrix,
+                    "Test Confusion Matrix",
+                    test_cm.get('tp', 0),
+                    test_cm.get('fp', 0),
+                    test_cm.get('fn', 0),
+                    test_cm.get('tn', 0)
+                )
+                st.plotly_chart(fig_cm, use_container_width=True)
+
+            with col2:
+                if train_cm:
+                    cm_matrix = train_cm.get('matrix', [[0, 0], [0, 0]])
+                    fig_cm = self._create_confusion_matrix_plot(
+                        cm_matrix,
+                        "Train Confusion Matrix",
+                        train_cm.get('tp', 0),
+                        train_cm.get('fp', 0),
+                        train_cm.get('fn', 0),
+                        train_cm.get('tn', 0)
+                    )
+                    st.plotly_chart(fig_cm, use_container_width=True)
+
+    def _create_confusion_matrix_plot(self, matrix, title, tp, fp, fn, tn):
+        fig = go.Figure(data=go.Heatmap(
+            z=matrix,
+            x=['Predicted Negative', 'Predicted Positive'],
+            y=['Actual Negative', 'Actual Positive'],
+            text=[[f'TN: {tn}', f'FP: {fp}'], [f'FN: {fn}', f'TP: {tp}']],
+            texttemplate="%{text}<br>%{z}",
+            textfont={"size": 14},
+            hoverongaps=False,
+            colorscale='Blues'
+        ))
+
+        fig.update_layout(
+            title=title,
+            xaxis_title="Predicted Label",
+            yaxis_title="Actual Label",
+            width=400,
+            height=400
+        )
+
+        return fig
+
     def render_metrics_comparison(self, history: list, max_points: int):
-        """
-        Отрисовка графиков сравнения метрик
-        """
         if not history or len(history) < 2:
             st.info("Need at least 2 data points for comparison charts")
             return
 
-        # Ограничиваем количество точек для отображения
         display_history = history[-max_points:] if len(history) > max_points else history
 
-        # Создаем DataFrame из истории
         df_list = []
         for i, msg in enumerate(display_history):
             if 'train_metrics' in msg and 'test_metrics' in msg:
                 row = {
                     'index': i,
                     'timestamp': msg.get('timestamp', f'Training {i + 1}'),
-                    'train_r2': msg['train_metrics']['metrics']['r2'],
-                    'test_r2': msg['test_metrics']['metrics']['r2'],
-                    'train_rmse': msg['train_metrics']['metrics']['rmse'],
-                    'test_rmse': msg['test_metrics']['metrics']['rmse'],
-                    'train_mae': msg['train_metrics']['metrics']['mae'],
-                    'test_mae': msg['test_metrics']['metrics']['mae'],
+                    'train_accuracy': msg['train_metrics']['metrics']['accuracy'],
+                    'test_accuracy': msg['test_metrics']['metrics']['accuracy'],
+                    'train_f1': msg['train_metrics']['metrics']['f1'],
+                    'test_f1': msg['test_metrics']['metrics']['f1'],
+                    'train_precision': msg['train_metrics']['metrics']['precision'],
+                    'test_precision': msg['test_metrics']['metrics']['precision'],
+                    'train_recall': msg['train_metrics']['metrics']['recall'],
+                    'test_recall': msg['test_metrics']['metrics']['recall'],
                 }
                 df_list.append(row)
 
@@ -242,138 +298,154 @@ class MLMetricsDashboard:
 
         df = pd.DataFrame(df_list)
 
-        # Создаем два графика
         col1, col2 = st.columns(2)
 
         with col1:
-            # График R²
-            fig_r2 = go.Figure()
-            fig_r2.add_trace(go.Scatter(
+            fig_acc = go.Figure()
+            fig_acc.add_trace(go.Scatter(
                 x=df['index'],
-                y=df['train_r2'],
+                y=df['train_accuracy'],
                 mode='lines+markers',
-                name='Train R²',
+                name='Train Accuracy',
                 line=dict(color='blue')
             ))
-            fig_r2.add_trace(go.Scatter(
+            fig_acc.add_trace(go.Scatter(
                 x=df['index'],
-                y=df['test_r2'],
+                y=df['test_accuracy'],
                 mode='lines+markers',
-                name='Test R²',
+                name='Test Accuracy',
                 line=dict(color='red')
             ))
-            fig_r2.update_layout(
-                title='R² Score Over Time',
+            fig_acc.add_trace(go.Scatter(
+                x=df['index'],
+                y=df['train_f1'],
+                mode='lines+markers',
+                name='Train F1',
+                line=dict(color='lightblue', dash='dash')
+            ))
+            fig_acc.add_trace(go.Scatter(
+                x=df['index'],
+                y=df['test_f1'],
+                mode='lines+markers',
+                name='Test F1',
+                line=dict(color='lightcoral', dash='dash')
+            ))
+            fig_acc.update_layout(
+                title='Accuracy & F1-Score Over Time',
                 xaxis_title='Training Iteration',
-                yaxis_title='R² Score',
-                hovermode='x unified'
+                yaxis_title='Score',
+                hovermode='x unified',
+                yaxis_range=[0, 1]
             )
-            st.plotly_chart(fig_r2, width='content')
+            st.plotly_chart(fig_acc, use_container_width=True)
 
         with col2:
-            # График RMSE
-            fig_rmse = go.Figure()
-            fig_rmse.add_trace(go.Scatter(
+            fig_pr = go.Figure()
+            fig_pr.add_trace(go.Scatter(
                 x=df['index'],
-                y=df['train_rmse'],
+                y=df['train_precision'],
                 mode='lines+markers',
-                name='Train RMSE',
-                line=dict(color='blue')
+                name='Train Precision',
+                line=dict(color='green')
             ))
-            fig_rmse.add_trace(go.Scatter(
+            fig_pr.add_trace(go.Scatter(
                 x=df['index'],
-                y=df['test_rmse'],
+                y=df['test_precision'],
                 mode='lines+markers',
-                name='Test RMSE',
-                line=dict(color='red')
+                name='Test Precision',
+                line=dict(color='darkgreen')
             ))
-            fig_rmse.update_layout(
-                title='RMSE Over Time',
+            fig_pr.add_trace(go.Scatter(
+                x=df['index'],
+                y=df['train_recall'],
+                mode='lines+markers',
+                name='Train Recall',
+                line=dict(color='orange', dash='dash')
+            ))
+            fig_pr.add_trace(go.Scatter(
+                x=df['index'],
+                y=df['test_recall'],
+                mode='lines+markers',
+                name='Test Recall',
+                line=dict(color='darkorange', dash='dash')
+            ))
+            fig_pr.update_layout(
+                title='Precision & Recall Over Time',
                 xaxis_title='Training Iteration',
-                yaxis_title='RMSE',
-                hovermode='x unified'
+                yaxis_title='Score',
+                hovermode='x unified',
+                yaxis_range=[0, 1]
             )
-            st.plotly_chart(fig_rmse, width='content')
+            st.plotly_chart(fig_pr, use_container_width=True)
 
-    def render_error_distribution(self, metrics_data: dict):
-        """
-        Отрисовка распределения ошибок
-        """
+    def render_classification_stats(self, metrics_data: dict):
         if not metrics_data:
             return
 
-        test_metrics = metrics_data.get('test_metrics', {})
-        error_quantiles = test_metrics.get('error_quantiles', {})
-        data_info = test_metrics.get('data_info', {})
+        test_counts = metrics_data.get('test_metrics', {}).get('counts', {})
+        train_counts = metrics_data.get('train_metrics', {}).get('counts', {})
+        test_info = metrics_data.get('test_metrics', {}).get('data_info', {})
 
-        if error_quantiles and data_info:
+        if test_counts:
             col1, col2 = st.columns(2)
 
             with col1:
-                # Боксплот ошибок
-                quantiles = ['q10', 'q25', 'q50', 'q75', 'q90', 'q95', 'q99']
-                values = [error_quantiles.get(q, 0) for q in quantiles]
+                st.subheader("Test Data Statistics")
 
-                fig_box = go.Figure()
-                fig_box.add_trace(go.Box(
-                    y=values,
-                    name='Error Distribution',
-                    boxmean='sd'
-                ))
-                fig_box.update_layout(
-                    title='Error Quantiles Distribution',
-                    yaxis_title='Absolute Error'
-                )
-                st.plotly_chart(fig_box, width='content')
-
-            with col2:
-                # Информация о данных
-                st.subheader("Test Data Information")
-                metrics_df = pd.DataFrame({
-                    'Metric': ['Sample Size', 'Mean', 'Std', 'Min', 'Max'],
+                perf_metrics = pd.DataFrame({
+                    'Metric': ['True Positives', 'True Negatives', 'False Positives', 'False Negatives',
+                               'Total Samples', 'Correct Predictions', 'Error Rate'],
                     'Value': [
-                        data_info.get('n_samples', 0),
-                        f"{data_info.get('y_mean', 0):.2f}",
-                        f"{data_info.get('y_std', 0):.2f}",
-                        f"{data_info.get('y_min', 0):.2f}",
-                        f"{data_info.get('y_max', 0):.2f}"
+                        test_counts.get('true_positives', 0),
+                        test_counts.get('true_negatives', 0),
+                        test_counts.get('false_positives', 0),
+                        test_counts.get('false_negatives', 0),
+                        test_counts.get('total', 0),
+                        test_counts.get('correct', 0),
+                        f"{1 - metrics_data.get('test_metrics', {}).get('metrics', {}).get('accuracy', 0):.3f}"
                     ]
                 })
-                st.table(metrics_df)
+                st.table(perf_metrics)
 
-    def render_feature_importance(self, metrics_data: dict):
-        """
-        Отрисовка важности признаков
-        """
-        if not metrics_data:
-            return
+            with col2:
+                if train_counts:
+                    st.subheader("Train Data Statistics")
+                    train_perf = pd.DataFrame({
+                        'Metric': ['True Positives', 'True Negatives', 'False Positives', 'False Negatives',
+                                   'Total Samples', 'Correct Predictions', 'Error Rate'],
+                        'Value': [
+                            train_counts.get('true_positives', 0),
+                            train_counts.get('true_negatives', 0),
+                            train_counts.get('false_positives', 0),
+                            train_counts.get('false_negatives', 0),
+                            train_counts.get('total', 0),
+                            train_counts.get('correct', 0),
+                            f"{1 - metrics_data.get('train_metrics', {}).get('metrics', {}).get('accuracy', 0):.3f}"
+                        ]
+                    })
+                    st.table(train_perf)
 
-        feature_names = metrics_data.get('feature_names', [])
-        coef = metrics_data.get('coef', [])
+        if test_info:
+            st.subheader("Class Distribution")
+            dist_col1, dist_col2 = st.columns(2)
 
-        if feature_names and coef is not None and len(feature_names) == len(coef):
-            # Создаем DataFrame с важностью признаков
-            feature_importance = pd.DataFrame({
-                'feature': feature_names,
-                'importance': np.abs(coef)
-            }).sort_values('importance', ascending=True)
+            with dist_col1:
+                class_dist = test_info.get('class_distribution', {})
+                dist_df = pd.DataFrame({
+                    'Class': ['Negative', 'Positive'],
+                    'Count': [class_dist.get('negative', 0), class_dist.get('positive', 0)]
+                })
 
-            # Горизонтальная барплот
-            fig = px.bar(
-                feature_importance,
-                x='importance',
-                y='feature',
-                orientation='h',
-                title='Feature Importance (Absolute Coefficients)',
-                labels={'importance': 'Absolute Coefficient', 'feature': 'Feature'}
-            )
-            fig.update_layout(yaxis={'categoryorder': 'total ascending'})
-            st.plotly_chart(fig, width='content')
+                fig_dist = px.pie(
+                    dist_df,
+                    values='Count',
+                    names='Class',
+                    title='Test Set Class Distribution',
+                    color_discrete_sequence=['lightblue', 'orange']
+                )
+                st.plotly_chart(fig_dist, use_container_width=True)
 
     def render_raw_data(self, metrics_data: dict, history: list):
-        """
-        Отрисовка сырых данных
-        """
         with st.expander("View Raw Data"):
             tab1, tab2 = st.tabs(["Latest Metrics", "History"])
 
@@ -390,66 +462,45 @@ class MLMetricsDashboard:
                     st.info("No history yet")
 
     def run(self):
-        """
-        Запуск дашборда
-        """
-        # Инициализация слушателя (только один раз)
         if ('listener' in st.session_state and st.session_state['listener'] is not None):
             print("Listener history:", st.session_state['listener'].get_metrics_history())
         self.init_listener()
 
-        # Отрисовка боковой панели
         max_points, auto_refresh, refresh_interval = self.render_sidebar()
 
-        # Основной контент
-        st.title("📈 ML Model Performance Dashboard")
+        st.title("📈 ML Classification Performance Dashboard")
 
-        # Получаем данные из состояния сессии
         latest_metrics = self.get_latest_metrics()
         history = self.get_metrics_history()
 
-        # Отрисовка компонентов дашборда
         if latest_metrics:
-            # Карточки с метриками
             self.render_metrics_cards(latest_metrics)
 
             st.markdown("---")
 
-            # Графики сравнения
+            self.render_confusion_matrix(latest_metrics)
+
+            st.markdown("---")
+
             self.render_metrics_comparison(history, max_points)
 
             st.markdown("---")
 
-            # Распределение ошибок и важность признаков
-            col1, col2 = st.columns([1, 1])
-
-            with col1:
-                self.render_error_distribution(latest_metrics)
-
-            with col2:
-                self.render_feature_importance(latest_metrics)
+            self.render_classification_stats(latest_metrics)
 
             st.markdown("---")
 
-            # Сырые данные
+            st.markdown("---")
+
             self.render_raw_data(latest_metrics, history)
 
         else:
-            st.info("⏳ Waiting for metrics data from Kafka...")
+            st.info("⏳ Waiting for classification metrics data from Kafka...")
 
-            # Показываем анимацию ожидания
             with st.spinner("Listening for messages..."):
-                # Пустой контейнер для будущих данных
                 placeholder = st.empty()
                 placeholder.info(f"Messages received: {len(history)}")
 
-        # Автообновление
         if auto_refresh:
             time.sleep(refresh_interval)
             st.rerun()
-
-
-# Точка входа
-if __name__ == "__main__":
-    dashboard = MLMetricsDashboard()
-    dashboard.run()

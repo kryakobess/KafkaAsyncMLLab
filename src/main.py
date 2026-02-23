@@ -18,7 +18,7 @@ if __name__ == "__main__":
 
     threading.Thread(
         target=data_producer.run,
-        args=("../yellow_tripdata_2016-02.csv",),
+        args=("../train_essays.parquet",),
         daemon=True
     ).start()
 

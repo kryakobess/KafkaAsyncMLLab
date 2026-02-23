@@ -1,3 +1,5 @@
+import traceback
+
 from src.config import LISTENER_TIMEOUT_SECONDS, KAFKA_BOOTSTRAP_SERVERS
 from confluent_kafka import Consumer
 import json
@@ -32,6 +34,7 @@ class AbstractListener(ABC):
 
                 except Exception as ex:
                     print(f"{self.__class__.__name__}: Exception while listening:", ex)
+                    traceback.print_exc()
         finally:
             self.consumer.close()
 
