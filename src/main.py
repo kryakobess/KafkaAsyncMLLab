@@ -1,4 +1,5 @@
 import threading
+import os
 
 from src.listeners.MLListener import MLListener
 from src.listeners.PreprocessingListener import PreProcessingListener
@@ -16,9 +17,14 @@ if __name__ == "__main__":
     ]
     data_producer = DataProducer(kafka_producer)
 
+    current_working_dir = os.getcwd()
+    print(f"Current working dir: {current_working_dir}")
+
+    file_path = os.path.join(current_working_dir, "train_essays.parquet")
+
     threading.Thread(
         target=data_producer.run,
-        args=("../train_essays.parquet",),
+        args=(file_path,),
         daemon=True
     ).start()
 
