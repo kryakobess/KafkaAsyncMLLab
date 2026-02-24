@@ -18,6 +18,14 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        lfs: true  # Включаем LFS
+
+    - name: Pull LFS files
+      run: |
+        git lfs pull
+        ls -la train_essays.parquet
+        file train_essays.parquet
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
