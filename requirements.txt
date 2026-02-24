@@ -1,0 +1,11 @@
+pandas~=2.3.3
+plotly~=6.5.2
+streamlit~=1.54.0
+numpy~=2.4.2
+scikit-learn~=1.8.0
+fastparquet~=2025.12.0
+confluent-kafka~=2.13.0
+python-dotenv~=1.2.1
+joblib~=1.5.3
+xgboost~=3.2.0
+gensim~=4.4.0
