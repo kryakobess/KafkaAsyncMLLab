@@ -38,11 +38,22 @@ jobs:
           type=ref,event=branch
           type=ref,event=pr
 
-    - name: Build and push Docker image
+    - name: Build and push MAIN Docker image
       uses: docker/build-push-action@v5
       with:
         context: .
         file: ./main.dockerfile
+        push: ${{ github.event_name != 'pull_request' }}
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+    - name: Build and push DASHBOARD Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./dashboard.dockerfile
         push: ${{ github.event_name != 'pull_request' }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}

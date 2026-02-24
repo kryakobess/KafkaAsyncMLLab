@@ -22,4 +22,4 @@ ENV STREAMLIT_SERVER_ADDRESS=0.0.0.0
 EXPOSE 8501
 
 # Run Streamlit dashboard
-CMD ["streamlit", "run", "/src/run_dashboard.py", "--server.port=8501", "--server.address=0.0.0.0"]
+CMD ["streamlit", "run", "src/ui/run_dashboard.py", "--server.port=8501", "--server.address=0.0.0.0"]

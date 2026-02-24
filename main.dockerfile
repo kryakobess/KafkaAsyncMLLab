@@ -15,4 +15,4 @@ COPY train_essays.parquet ./train_essays.parquet
 ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
 
-CMD ["python", "main.py"]
+CMD ["python", "src/main.py"]
