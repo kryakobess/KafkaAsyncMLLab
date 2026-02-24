@@ -27,7 +27,7 @@ jobs:
         username: ${{ secrets.DOCKER_HUB_USERNAME }}
         password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
-    - name: Extract metadata (tags, labels) for Docker
+    - name: Extract metadata (tags, labels) for Docker (MAIN)
       id: meta
       uses: docker/metadata-action@v5
       with:
@@ -48,6 +48,17 @@ jobs:
         labels: ${{ steps.meta.outputs.labels }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
+
+    - name: Extract metadata (tags, labels) for Docker (DASHBOARD)
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.DOCKER_HUB_USERNAME }}/${{ env.DOCKER_HUB_DASHBOARD_REPO }}
+        tags: |
+          type=raw,value=latest,enable={{is_default_branch}}
+          type=sha,format=short
+          type=ref,event=branch
+          type=ref,event=pr
 
     - name: Build and push DASHBOARD Docker image
       uses: docker/build-push-action@v5
