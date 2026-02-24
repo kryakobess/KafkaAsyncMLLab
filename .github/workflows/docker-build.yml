@@ -9,6 +9,7 @@ on:
 env:
   DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
   DOCKER_HUB_REPO: ${{ secrets.DOCKER_HUB_REPO }}
+  DOCKER_HUB_DASHBOARD_REPO: ${{ secrets.DOCKER_HUB_DASHBOARD_REPO }}
 
 jobs:
   build-and-push-main:
