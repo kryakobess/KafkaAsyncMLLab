@@ -138,7 +138,7 @@ class MLListener(AbstractListener):
         else:
             self.model = xgb.XGBClassifier(
                 booster='gbtree',
-                n_estimators=100,
+                n_estimators=300,
                 max_depth=6,
                 #min_child_weight=5,
                 #scale_pos_weight=sum(y_train == 0) / max(sum(y_train == 1), 1),
